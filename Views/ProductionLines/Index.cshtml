@@ -1,0 +1,137 @@
+@model IEnumerable<ProductionManagementSystem.Models.ProductionLine>
+
+@{
+    ViewData["Title"] = "Производственные линии";
+}
+
+<div class="row mb-3">
+    <div class="col-md-12">
+        <h1><i class="bi bi-cpu"></i> Производственные линии</h1>
+        <p>
+            <a asp-action="Create" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> Добавить линию
+            </a>
+        </p>
+    </div>
+</div>
+
+<div class="row">
+    @foreach (var line in Model)
+    {
+        var statusClass = line.Status == "Active" ? "success" : "secondary";
+        var statusIcon = line.Status == "Active" ? "play-fill" : "stop-fill";
+        var currentOrder = line.WorkOrders.FirstOrDefault(wo => wo.Status == "InProgress");
+        
+        <div class="col-md-6 col-lg-4 mb-3">
+            <div class="card h-100 border-@statusClass">
+                <div class="card-header bg-@statusClass text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-@statusIcon"></i> @line.Name
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-6">Статус:</dt>
+                        <dd class="col-sm-6">
+                            <span class="badge bg-@statusClass">
+                                @(line.Status == "Active" ? "Активна" : "Остановлена")
+                            </span>
+                        </dd>
+                        
+                        <dt class="col-sm-6">Эффективность:</dt>
+                        <dd class="col-sm-6">
+                            <strong>@line.EfficiencyFactor</strong>x
+                            @if (line.EfficiencyFactor > 1)
+                            {
+                                <i class="bi bi-arrow-up-circle-fill text-success"></i>
+                            }
+                            else if (line.EfficiencyFactor < 1)
+                            {
+                                <i class="bi bi-arrow-down-circle-fill text-warning"></i>
+                            }
+                        </dd>
+                        
+                        @if (currentOrder != null)
+                        {
+                            <dt class="col-sm-6">Текущий заказ:</dt>
+                            <dd class="col-sm-6">
+                                <a href="@Url.Action("Details", "WorkOrders", new { id = currentOrder.Id })" 
+                                   class="badge bg-info text-decoration-none">
+                                    #@currentOrder.Id
+                                </a>
+                            </dd>
+                            
+                            <dt class="col-sm-6">Продукт:</dt>
+                            <dd class="col-sm-6">@currentOrder.Product.Name</dd>
+                            
+                            <dt class="col-sm-12 mt-2">Прогресс:</dt>
+                            <dd class="col-sm-12">
+                                <div class="progress">
+                                    <div class="progress-bar bg-info" role="progressbar" 
+                                         style="width: @currentOrder.Progress%" 
+                                         aria-valuenow="@currentOrder.Progress" 
+                                         aria-valuemin="0" 
+                                         aria-valuemax="100">
+                                        @currentOrder.Progress%
+                                    </div>
+                                </div>
+                            </dd>
+                        }
+                        else
+                        {
+                            <dt class="col-sm-12">Текущий заказ:</dt>
+                            <dd class="col-sm-12">
+                                <span class="text-muted">Нет активных заказов</span>
+                            </dd>
+                        }
+                    </dl>
+                </div>
+                <div class="card-footer">
+                    <a asp-action="Schedule" asp-route-id="@line.Id" class="btn btn-sm btn-info">
+                        <i class="bi bi-calendar3"></i> Расписание
+                    </a>
+                    <a asp-action="Edit" asp-route-id="@line.Id" class="btn btn-sm btn-warning">
+                        <i class="bi bi-pencil"></i> Изменить
+                    </a>
+                    <button class="btn btn-sm btn-@(line.Status == "Active" ? "secondary" : "success") toggle-status" 
+                            data-id="@line.Id" 
+                            data-current="@line.Status">
+                        <i class="bi bi-@(line.Status == "Active" ? "stop" : "play")-fill"></i>
+                        @(line.Status == "Active" ? "Остановить" : "Запустить")
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.toggle-status').forEach(btn => {
+            btn.addEventListener('click', async function() {
+                const lineId = this.dataset.id;
+                const currentStatus = this.dataset.current;
+                const newStatus = currentStatus === "Active" ? "Stopped" : "Active";
+                
+                try {
+                    const response = await fetch(`/api/lines/${lineId}/status`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ status: newStatus })
+                    });
+
+                    if (response.ok) {
+                        location.reload();
+                    } else {
+                        alert('Ошибка при изменении статуса');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('Ошибка при изменении статуса');
+                }
+            });
+        });
+    </script>
+}

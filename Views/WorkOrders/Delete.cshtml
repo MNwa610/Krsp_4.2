@@ -1,0 +1,35 @@
+@model ProductionManagementSystem.Models.WorkOrder
+
+@{
+    ViewData["Title"] = "Удалить заказ";
+}
+
+<h1><i class="bi bi-trash"></i> Удалить заказ</h1>
+
+<h3 class="text-danger">Вы уверены, что хотите удалить этот заказ?</h3>
+<div>
+    <hr />
+    <dl class="row">
+        <dt class="col-sm-3">Номер заказа</dt>
+        <dd class="col-sm-9">#@Html.DisplayFor(model => model.Id)</dd>
+        
+        <dt class="col-sm-3">Продукт</dt>
+        <dd class="col-sm-9">@Html.DisplayFor(model => model.Product.Name)</dd>
+        
+        <dt class="col-sm-3">Количество</dt>
+        <dd class="col-sm-9">@Html.DisplayFor(model => model.Quantity) шт</dd>
+        
+        <dt class="col-sm-3">Статус</dt>
+        <dd class="col-sm-9">@Html.DisplayFor(model => model.Status)</dd>
+    </dl>
+    
+    <form asp-action="Delete">
+        <input type="hidden" asp-for="Id" />
+        <button type="submit" class="btn btn-danger">
+            <i class="bi bi-trash"></i> Удалить
+        </button>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="bi bi-x-circle"></i> Отмена
+        </a>
+    </form>
+</div>

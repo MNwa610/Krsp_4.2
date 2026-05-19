@@ -1,0 +1,108 @@
+﻿@{
+    ViewData["Title"] = "Главная";
+}
+
+<div class="text-center mb-5">
+    <h1 class="display-4">Система управления производством</h1>
+    <p class="lead">Добро пожаловать в интерактивную систему управления производственными процессами</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6 col-lg-3">
+        <div class="card h-100 text-center border-primary">
+            <div class="card-body">
+                <i class="bi bi-box-seam display-1 text-primary"></i>
+                <h5 class="card-title mt-3">Материалы</h5>
+                <p class="card-text">Управление складскими запасами и материалами</p>
+                <a asp-controller="Materials" asp-action="Index" class="btn btn-primary">
+                    Перейти <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+        <div class="card h-100 text-center border-success">
+            <div class="card-body">
+                <i class="bi bi-archive display-1 text-success"></i>
+                <h5 class="card-title mt-3">Продукты</h5>
+                <p class="card-text">Каталог продукции и их характеристики</p>
+                <a asp-controller="Products" asp-action="Index" class="btn btn-success">
+                    Перейти <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+        <div class="card h-100 text-center border-info">
+            <div class="card-body">
+                <i class="bi bi-clipboard-check display-1 text-info"></i>
+                <h5 class="card-title mt-3">Заказы</h5>
+                <p class="card-text">Планирование и контроль производственных заказов</p>
+                <a asp-controller="WorkOrders" asp-action="Index" class="btn btn-info">
+                    Перейти <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+        <div class="card h-100 text-center border-warning">
+            <div class="card-body">
+                <i class="bi bi-cpu display-1 text-warning"></i>
+                <h5 class="card-title mt-3">Линии</h5>
+                <p class="card-text">Управление производственными линиями</p>
+                <a asp-controller="ProductionLines" asp-action="Index" class="btn btn-warning">
+                    Перейти <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="bi bi-info-circle"></i> Возможности системы</h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5><i class="bi bi-check-circle-fill text-success"></i> Управление материалами</h5>
+                        <ul>
+                            <li>Учет запасов на складе</li>
+                            <li>Контроль минимальных остатков</li>
+                            <li>Быстрое пополнение материалов</li>
+                        </ul>
+
+                        <h5 class="mt-4"><i class="bi bi-check-circle-fill text-success"></i> Управление продуктами</h5>
+                        <ul>
+                            <li>Каталог производимой продукции</li>
+                            <li>Привязка необходимых материалов</li>
+                            <li>Расчет времени производства</li>
+                        </ul>
+                    </div>
+
+                    <div class="col-md-6">
+                        <h5><i class="bi bi-check-circle-fill text-success"></i> Производственные заказы</h5>
+                        <ul>
+                            <li>Создание и планирование заказов</li>
+                            <li>Автоматический расчет сроков</li>
+                            <li>Контроль выполнения и прогресса</li>
+                            <li>Проверка доступности материалов</li>
+                        </ul>
+
+                        <h5 class="mt-4"><i class="bi bi-check-circle-fill text-success"></i> Производственные линии</h5>
+                        <ul>
+                            <li>Мониторинг статуса линий</li>
+                            <li>Управление коэффициентом эффективности</li>
+                            <li>Просмотр расписания работ</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

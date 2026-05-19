@@ -1,0 +1,148 @@
+@model IEnumerable<ProductionManagementSystem.Models.WorkOrder>
+
+@{
+    ViewData["Title"] = "Производственные заказы";
+}
+
+<div class="row mb-3">
+    <div class="col-md-12">
+        <h1><i class="bi bi-clipboard-check"></i> Производственные заказы</h1>
+        <p>
+            <a asp-action="Create" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> Создать заказ
+            </a>
+        </p>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="btn-group" role="group">
+                    <a href="?status=" class="btn btn-outline-primary @(string.IsNullOrEmpty(ViewBag.CurrentStatus) ? "active" : "")">
+                        Все
+                    </a>
+                    <a href="?status=Pending" class="btn btn-outline-warning @(ViewBag.CurrentStatus == "Pending" ? "active" : "")">
+                        Ожидание
+                    </a>
+                    <a href="?status=InProgress" class="btn btn-outline-info @(ViewBag.CurrentStatus == "InProgress" ? "active" : "")">
+                        В работе
+                    </a>
+                    <a href="?status=Completed" class="btn btn-outline-success @(ViewBag.CurrentStatus == "Completed" ? "active" : "")">
+                        Завершены
+                    </a>
+                    <a href="?status=Cancelled" class="btn btn-outline-danger @(ViewBag.CurrentStatus == "Cancelled" ? "active" : "")">
+                        Отменены
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>№</th>
+                            <th>Продукт</th>
+                            <th>Количество</th>
+                            <th>Линия</th>
+                            <th>Дата начала</th>
+                            <th>Срок завершения</th>
+                            <th>Статус</th>
+                            <th>Прогресс</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            var statusClass = item.Status switch {
+                                "Pending" => "warning",
+                                "InProgress" => "info",
+                                "Completed" => "success",
+                                "Cancelled" => "danger",
+                                _ => "secondary"
+                            };
+
+                            var rowClass = item.Status switch {
+                                "Completed" => "table-success",
+                                "Cancelled" => "table-secondary",
+                                _ => ""
+                            };
+
+                            <tr class="@rowClass">
+                                <td><strong>#@item.Id</strong></td>
+                                <td>@item.Product.Name</td>
+                                <td>@item.Quantity шт</td>
+                                <td>
+                                    @if (item.ProductionLine != null)
+                                    {
+                                        <span class="badge bg-secondary">@item.ProductionLine.Name</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Не назначена</span>
+                                    }
+                                </td>
+                                <td>@item.StartDate.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td>@item.EstimatedEndDate.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td>
+                                    <span class="badge bg-@statusClass">
+                                        @(item.Status switch {
+                                            "Pending" => "Ожидание",
+                                            "InProgress" => "В работе",
+                                            "Completed" => "Завершен",
+                                            "Cancelled" => "Отменен",
+                                            _ => item.Status
+                                        })
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="progress" style="min-width: 100px;">
+                                        <div class="progress-bar" role="progressbar" 
+                                             style="width: @item.Progress%" 
+                                             aria-valuenow="@item.Progress" 
+                                             aria-valuemin="0" 
+                                             aria-valuemax="100">
+                                            @item.Progress%
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-info">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    @if (item.Status == "Pending")
+                                    {
+                                        <form asp-action="Start" asp-route-id="@item.Id" method="post" style="display: inline;">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-success">
+                                                <i class="bi bi-play-fill"></i> Запустить
+                                            </button>
+                                        </form>
+                                    }
+                                    @if (item.Status != "Completed" && item.Status != "Cancelled")
+                                    {
+                                        <form asp-action="Cancel" asp-route-id="@item.Id" method="post" style="display: inline;">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-danger" 
+                                                    onclick="return confirm('Вы уверены, что хотите отменить этот заказ?');">
+                                                <i class="bi bi-x-circle"></i> Отменить
+                                            </button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,35 @@
+@model ProductionManagementSystem.Models.Product
+
+@{
+    ViewData["Title"] = "Удалить продукт";
+}
+
+<h1><i class="bi bi-trash"></i> Удалить продукт</h1>
+
+<h3 class="text-danger">Вы уверены, что хотите удалить этот продукт?</h3>
+<div>
+    <hr />
+    <dl class="row">
+        <dt class="col-sm-3">Название</dt>
+        <dd class="col-sm-9">@Html.DisplayFor(model => model.Name)</dd>
+        
+        <dt class="col-sm-3">Описание</dt>
+        <dd class="col-sm-9">@Html.DisplayFor(model => model.Description)</dd>
+        
+        <dt class="col-sm-3">Категория</dt>
+        <dd class="col-sm-9">@Html.DisplayFor(model => model.Category)</dd>
+        
+        <dt class="col-sm-3">Время производства</dt>
+        <dd class="col-sm-9">@Html.DisplayFor(model => model.ProductionTimePerUnit) минут/шт</dd>
+    </dl>
+    
+    <form asp-action="Delete">
+        <input type="hidden" asp-for="Id" />
+        <button type="submit" class="btn btn-danger">
+            <i class="bi bi-trash"></i> Удалить
+        </button>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="bi bi-x-circle"></i> Отмена
+        </a>
+    </form>
+</div>

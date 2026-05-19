@@ -1,0 +1,95 @@
+html {
+  font-size: 14px;
+}
+
+@media (min-width: 768px) {
+  html {
+    font-size: 16px;
+  }
+}
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+}
+
+html {
+  position: relative;
+  min-height: 100%;
+}
+
+body {
+  margin-bottom: 60px;
+}
+
+.footer {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  white-space: nowrap;
+  line-height: 60px;
+}
+
+/* Дополнительные стили */
+.table-warning {
+  background-color: #fff3cd !important;
+}
+
+.badge {
+  font-size: 0.85em;
+}
+
+.card {
+  box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+  transition: box-shadow 0.3s ease-in-out;
+}
+
+.card:hover {
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+}
+
+.progress {
+  height: 20px;
+}
+
+.material-row {
+  border: 1px solid #dee2e6;
+  padding: 10px;
+  border-radius: 5px;
+  background-color: #f8f9fa;
+}
+
+.bi {
+  vertical-align: -.125em;
+}
+
+/* Анимация для прогресс-бара */
+.progress-bar {
+  transition: width 0.6s ease;
+}
+
+/* Стили для статусов */
+.status-pending {
+  color: #ffc107;
+}
+
+.status-inprogress {
+  color: #0dcaf0;
+}
+
+.status-completed {
+  color: #198754;
+}
+
+.status-cancelled {
+  color: #dc3545;
+}
+
+/* Улучшенные карточки линий */
+.card.border-success {
+  border-width: 2px !important;
+}
+
+.card.border-secondary {
+  border-width: 2px !important;
+  opacity: 0.8;
+}

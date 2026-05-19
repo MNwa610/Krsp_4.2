@@ -1,0 +1,147 @@
+@model IEnumerable<ProductionManagementSystem.Models.Material>
+
+@{
+    ViewData["Title"] = "Материалы";
+}
+
+<div class="row">
+    <div class="col-md-12">
+        <h1><i class="bi bi-box-seam"></i> Материалы</h1>
+        <p>
+            <a asp-action="Create" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> Добавить материал
+            </a>
+        </p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+                <table class="table table-hover" id="materialsTable">
+                    <thead>
+                        <tr>
+                            <th>Название</th>
+                            <th>Количество</th>
+                            <th>Ед. изм.</th>
+                            <th>Мин. запас</th>
+                            <th>Статус</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr class="@(item.IsLowStock ? "table-warning" : "")">
+                                <td>
+                                    @if (item.IsLowStock)
+                                    {
+                                        <i class="bi bi-exclamation-triangle-fill text-warning"></i>
+                                    }
+                                    @Html.DisplayFor(modelItem => item.Name)
+                                </td>
+                                <td>
+                                    <strong>@Html.DisplayFor(modelItem => item.Quantity)</strong>
+                                </td>
+                                <td>@Html.DisplayFor(modelItem => item.UnitOfMeasure)</td>
+                                <td>@Html.DisplayFor(modelItem => item.MinimalStock)</td>
+                                <td>
+                                    @if (item.IsLowStock)
+                                    {
+                                        <span class="badge bg-warning">Низкий запас</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success">В наличии</span>
+                                    }
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-success replenish-btn" 
+                                            data-id="@item.Id" 
+                                            data-name="@item.Name">
+                                        <i class="bi bi-plus-square"></i> Пополнить
+                                    </button>
+                                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning">
+                                        <i class="bi bi-pencil"></i> Изменить
+                                    </a>
+                                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger">
+                                        <i class="bi bi-trash"></i> Удалить
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal для пополнения -->
+<div class="modal fade" id="replenishModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Пополнение материала</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Материал: <strong id="materialName"></strong></p>
+                <div class="mb-3">
+                    <label for="replenishAmount" class="form-label">Количество для добавления</label>
+                    <input type="number" class="form-control" id="replenishAmount" step="0.01" min="0.01" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-primary" id="confirmReplenish">Пополнить</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let currentMaterialId = 0;
+        const replenishModal = new bootstrap.Modal(document.getElementById('replenishModal'));
+
+        document.querySelectorAll('.replenish-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                currentMaterialId = this.dataset.id;
+                document.getElementById('materialName').textContent = this.dataset.name;
+                document.getElementById('replenishAmount').value = '';
+                replenishModal.show();
+            });
+        });
+
+        document.getElementById('confirmReplenish').addEventListener('click', async function() {
+            const amount = parseFloat(document.getElementById('replenishAmount').value);
+            
+            if (amount <= 0 || isNaN(amount)) {
+                alert('Введите корректное количество');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/materials/${currentMaterialId}/stock`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ amount: amount })
+                });
+
+                if (response.ok) {
+                    replenishModal.hide();
+                    location.reload();
+                } else {
+                    alert('Ошибка при пополнении материала');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Ошибка при пополнении материала');
+            }
+        });
+    </script>
+}

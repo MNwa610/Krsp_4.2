@@ -1,0 +1,206 @@
+@model ProductionManagementSystem.Models.Product
+
+@{
+    ViewData["Title"] = "Детали продукта";
+}
+
+<h1><i class="bi bi-archive"></i> Детали продукта</h1>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-3">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">@Model.Name</h4>
+            </div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-4">Описание</dt>
+                    <dd class="col-sm-8">@(Model.Description ?? "Не указано")</dd>
+                    
+                    <dt class="col-sm-4">Категория</dt>
+                    <dd class="col-sm-8">
+                        @if (!string.IsNullOrEmpty(Model.Category))
+                        {
+                            <span class="badge bg-info">@Model.Category</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">Не указана</span>
+                        }
+                    </dd>
+                    
+                    <dt class="col-sm-4">Время производства</dt>
+                    <dd class="col-sm-8">
+                        <i class="bi bi-clock"></i> @Model.ProductionTimePerUnit минут на единицу
+                    </dd>
+                    
+                    <dt class="col-sm-4">Минимальный запас</dt>
+                    <dd class="col-sm-8">@Model.MinimalStock шт</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-box-seam"></i> Необходимые материалы</h5>
+            </div>
+            <div class="card-body">
+                @if (Model.ProductMaterials.Any())
+                {
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Материал</th>
+                                <th>Количество на единицу</th>
+                                <th>Доступно на складе</th>
+                                <th>Статус</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var pm in Model.ProductMaterials)
+                            {
+                                var sufficient = pm.Material.Quantity >= pm.QuantityNeeded;
+                                <tr class="@(sufficient ? "" : "table-warning")">
+                                    <td>@pm.Material.Name</td>
+                                    <td>@pm.QuantityNeeded @pm.Material.UnitOfMeasure</td>
+                                    <td>@pm.Material.Quantity @pm.Material.UnitOfMeasure</td>
+                                    <td>
+                                        @if (sufficient)
+                                        {
+                                            <span class="badge bg-success">Достаточно</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning">Недостаточно</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> Для этого продукта не указаны материалы
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-calculator"></i> Калькулятор производства</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label for="calcQuantity" class="form-label">Количество для производства</label>
+                    <input type="number" id="calcQuantity" class="form-control" min="1" value="10">
+                </div>
+                <button class="btn btn-primary w-100 mb-3" id="calculateBtn">
+                    <i class="bi bi-calculator"></i> Рассчитать
+                </button>
+                <div id="calculationResult" class="d-none">
+                    <hr>
+                    <h6>Результат расчета:</h6>
+                    <div id="resultContent"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-body">
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning w-100 mb-2">
+                    <i class="bi bi-pencil"></i> Редактировать
+                </a>
+                <a asp-action="Index" class="btn btn-secondary w-100">
+                    <i class="bi bi-arrow-left"></i> Вернуться к списку
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('calculateBtn').addEventListener('click', async function() {
+            const quantity = parseInt(document.getElementById('calcQuantity').value);
+            
+            if (quantity <= 0 || isNaN(quantity)) {
+                alert('Введите корректное количество');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/calculate/production', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ 
+                        productId: @Model.Id, 
+                        quantity: quantity 
+                    })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    displayCalculationResult(data);
+                } else {
+                    alert('Ошибка при расчете');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Ошибка при расчете');
+            }
+        });
+
+        function displayCalculationResult(data) {
+            let html = `
+                <div class="alert alert-info">
+                    <strong>Базовое время производства:</strong><br>
+                    ${data.baseProductionTimeHours} часов (${data.baseProductionTimeMinutes} мин)
+                </div>
+            `;
+
+            html += '<h6>Время на разных линиях:</h6><ul class="list-group mb-3">';
+            data.productionLineOptions.forEach(line => {
+                html += `
+                    <li class="list-group-item ${line.available ? '' : 'disabled'}">
+                        <strong>${line.lineName}</strong><br>
+                        <small>Эффективность: ${line.efficiencyFactor}x</small><br>
+                        <span class="badge bg-primary">${line.productionTimeHours} часов</span>
+                        ${line.available ? '<span class="badge bg-success">Доступна</span>' : '<span class="badge bg-secondary">Занята</span>'}
+                    </li>
+                `;
+            });
+            html += '</ul>';
+
+            html += '<h6>Необходимые материалы:</h6><ul class="list-group">';
+            data.materialRequirements.forEach(mat => {
+                html += `
+                    <li class="list-group-item ${mat.sufficient ? '' : 'list-group-item-warning'}">
+                        <strong>${mat.materialName}</strong><br>
+                        Требуется: ${mat.requiredQuantity} ${mat.unit}<br>
+                        Доступно: ${mat.availableQuantity} ${mat.unit}<br>
+                        ${mat.sufficient ? 
+                            '<span class="badge bg-success">Достаточно</span>' : 
+                            `<span class="badge bg-warning">Нехватка: ${mat.shortage} ${mat.unit}</span>`}
+                    </li>
+                `;
+            });
+            html += '</ul>';
+
+            if (data.canProduce) {
+                html += '<div class="alert alert-success mt-3"><i class="bi bi-check-circle"></i> Можно начать производство</div>';
+            } else {
+                html += '<div class="alert alert-danger mt-3"><i class="bi bi-x-circle"></i> Недостаточно материалов</div>';
+            }
+
+            document.getElementById('resultContent').innerHTML = html;
+            document.getElementById('calculationResult').classList.remove('d-none');
+        }
+    </script>
+}

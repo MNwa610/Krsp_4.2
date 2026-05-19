@@ -1,0 +1,133 @@
+@model ProductionManagementSystem.ViewModels.ProductCreateViewModel
+
+@{
+    ViewData["Title"] = "Создать продукт";
+}
+
+<h1><i class="bi bi-plus-circle"></i> Создать продукт</h1>
+
+<hr />
+<div class="row">
+    <div class="col-md-8">
+        <form asp-action="Create" id="productForm">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="mb-0">Основная информация</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" required />
+                        <span asp-validation-for="Name" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="Category" class="form-label"></label>
+                                <input asp-for="Category" class="form-control" list="categoryList" />
+                                <datalist id="categoryList">
+                                    <input asp-for="Category" class="form-control" list="categoryList" />
+                                    <datalist id="categoryList">
+                                        <option value="Металлоконструкции"></option>
+                                        <option value="Пластиковые изделия"></option>
+                                        <option value="Сборка"></option>
+                                        <option value="Деревообработка"></option>
+                                        <option value="Электроника"></option>
+                                    </datalist>
+                                </datalist>
+                                <span asp-validation-for="Category" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label asp-for="ProductionTimePerUnit" class="form-label"></label>
+                                <input asp-for="ProductionTimePerUnit" class="form-control" type="number" min="1" required />
+                                <span asp-validation-for="ProductionTimePerUnit" class="text-danger"></span>
+                                <small class="form-text text-muted">минут</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label asp-for="MinimalStock" class="form-label"></label>
+                                <input asp-for="MinimalStock" class="form-control" type="number" min="0" />
+                                <span asp-validation-for="MinimalStock" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="mb-0">Материалы</h5>
+                </div>
+                <div class="card-body">
+                    <div id="materialsContainer">
+                        <button type="button" class="btn btn-sm btn-success" id="addMaterialBtn">
+                            <i class="bi bi-plus"></i> Добавить материал
+                        </button>
+                        <div id="materialsList" class="mt-3">
+                            <!-- Материалы будут добавляться здесь -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle"></i> Создать
+                </button>
+                <a asp-action="Index" class="btn btn-secondary">
+                    <i class="bi bi-x-circle"></i> Отмена
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        let materialIndex = 0;
+        const materials = @Html.Raw(Json.Serialize(ViewBag.Materials));
+
+        document.getElementById('addMaterialBtn').addEventListener('click', function() {
+            const container = document.getElementById('materialsList');
+            const div = document.createElement('div');
+            div.className = 'row mb-2 material-row';
+            div.innerHTML = `
+                <div class="col-md-6">
+                    <select name="MaterialIds[${materialIndex}]" class="form-select" required>
+                        <option value="">-- Выберите материал --</option>
+                        ${materials.map(m => `<option value="${m.value}">${m.text}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <input type="number" name="MaterialQuantities[${materialIndex}]" 
+                           class="form-control" placeholder="Количество" 
+                           step="0.01" min="0.01" required />
+                </div>
+                <div class="col-md-2">
+                    <button type="button" class="btn btn-danger remove-material">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            `;
+            container.appendChild(div);
+            materialIndex++;
+
+            div.querySelector('.remove-material').addEventListener('click', function() {
+                div.remove();
+            });
+        });
+    </script>
+}

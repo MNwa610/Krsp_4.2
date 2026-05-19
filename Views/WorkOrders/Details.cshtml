@@ -1,0 +1,219 @@
+@model ProductionManagementSystem.Models.WorkOrder
+
+@{
+    ViewData["Title"] = "Детали заказа";
+    var statusClass = Model.Status switch {
+        "Pending" => "warning",
+        "InProgress" => "info",
+        "Completed" => "success",
+        "Cancelled" => "danger",
+        _ => "secondary"
+    };
+}
+
+<h1><i class="bi bi-clipboard-check"></i> Детали заказа #@Model.Id</h1>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-3">
+            <div class="card-header bg-@statusClass text-white">
+                <h4 class="mb-0">
+                    Заказ #@Model.Id - 
+                    @(Model.Status switch {
+                        "Pending" => "Ожидание",
+                        "InProgress" => "В работе",
+                        "Completed" => "Завершен",
+                        "Cancelled" => "Отменен",
+                        _ => Model.Status
+                    })
+                </h4>
+            </div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-4">Продукт</dt>
+                    <dd class="col-sm-8">
+                        <strong>@Model.Product.Name</strong>
+                        @if (!string.IsNullOrEmpty(Model.Product.Description))
+                        {
+                            <br/><small class="text-muted">@Model.Product.Description</small>
+                        }
+                    </dd>
+                    
+                    <dt class="col-sm-4">Количество</dt>
+                    <dd class="col-sm-8"><strong>@Model.Quantity шт</strong></dd>
+                    
+                    <dt class="col-sm-4">Производственная линия</dt>
+                    <dd class="col-sm-8">
+                        @if (Model.ProductionLine != null)
+                        {
+                            <span class="badge bg-secondary">@Model.ProductionLine.Name</span>
+                            <small>(Эффективность: @Model.ProductionLine.EfficiencyFactor)</small>
+                        }
+                        else
+                        {
+                            <span class="text-muted">Не назначена</span>
+                        }
+                    </dd>
+                    
+                    <dt class="col-sm-4">Дата начала</dt>
+                    <dd class="col-sm-8">@Model.StartDate.ToString("dd.MM.yyyy HH:mm")</dd>
+                    
+                    <dt class="col-sm-4">Планируемое завершение</dt>
+                    <dd class="col-sm-8">@Model.EstimatedEndDate.ToString("dd.MM.yyyy HH:mm")</dd>
+                    
+                    <dt class="col-sm-4">Прогресс</dt>
+                    <dd class="col-sm-8">
+                        <div class="progress" style="height: 25px;">
+                            <div class="progress-bar bg-@statusClass" role="progressbar" 
+                                 style="width: @Model.Progress%" 
+                                 aria-valuenow="@Model.Progress" 
+                                 aria-valuemin="0" 
+                                 aria-valuemax="100">
+                                @Model.Progress%
+                            </div>
+                        </div>
+                    </dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-box-seam"></i> Использование материалов</h5>
+            </div>
+            <div class="card-body">
+                @if (Model.Product.ProductMaterials.Any())
+                {
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Материал</th>
+                                <th>На единицу</th>
+                                <th>Всего требуется</th>
+                                <th>Доступно</th>
+                                <th>Статус</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var pm in Model.Product.ProductMaterials)
+                            {
+                                var totalNeeded = pm.QuantityNeeded * Model.Quantity;
+                                var sufficient = pm.Material.Quantity >= totalNeeded;
+                                <tr class="@(sufficient ? "" : "table-warning")">
+                                    <td>@pm.Material.Name</td>
+                                    <td>@pm.QuantityNeeded @pm.Material.UnitOfMeasure</td>
+                                    <td><strong>@totalNeeded @pm.Material.UnitOfMeasure</strong></td>
+                                    <td>@pm.Material.Quantity @pm.Material.UnitOfMeasure</td>
+                                    <td>
+                                        @if (sufficient)
+                                        {
+                                            <span class="badge bg-success">✓ Достаточно</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning">⚠ Недостаточно</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> Для этого продукта не указаны материалы
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        @if (Model.Status == "InProgress")
+        {
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-gear"></i> Обновить прогресс</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="progressValue" class="form-label">Прогресс (%)</label>
+                        <input type="range" class="form-range" id="progressValue" 
+                               min="0" max="100" value="@Model.Progress" step="5">
+                        <div class="text-center">
+                            <strong id="progressDisplay">@Model.Progress%</strong>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary w-100" id="updateProgressBtn">
+                        <i class="bi bi-arrow-repeat"></i> Обновить прогресс
+                    </button>
+                </div>
+            </div>
+        }
+
+        <div class="card">
+            <div class="card-body">
+                @if (Model.Status == "Pending")
+                {
+                    <form asp-action="Start" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-success w-100 mb-2">
+                            <i class="bi bi-play-fill"></i> Запустить производство
+                        </button>
+                    </form>
+                }
+                @if (Model.Status != "Completed" && Model.Status != "Cancelled")
+                {
+                    <form asp-action="Cancel" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-danger w-100 mb-2" 
+                                onclick="return confirm('Вы уверены, что хотите отменить этот заказ?');">
+                            <i class="bi bi-x-circle"></i> Отменить заказ
+                        </button>
+                    </form>
+                }
+                <a asp-action="Index" class="btn btn-secondary w-100">
+                    <i class="bi bi-arrow-left"></i> Вернуться к списку
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const progressSlider = document.getElementById('progressValue');
+        const progressDisplay = document.getElementById('progressDisplay');
+        const updateBtn = document.getElementById('updateProgressBtn');
+
+        if (progressSlider) {
+            progressSlider.addEventListener('input', function() {
+                progressDisplay.textContent = this.value + '%';
+            });
+
+            updateBtn.addEventListener('click', async function() {
+                const progress = parseInt(progressSlider.value);
+                
+                try {
+                    const response = await fetch('/api/orders/@Model.Id/progress', {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ percent: progress })
+                    });
+
+                    if (response.ok) {
+                        location.reload();
+                    } else {
+                        alert('Ошибка при обновлении прогресса');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('Ошибка при обновлении прогресса');
+                }
+            });
+        }
+    </script>
+}

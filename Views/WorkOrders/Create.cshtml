@@ -1,0 +1,193 @@
+@model ProductionManagementSystem.ViewModels.WorkOrderCreateViewModel
+
+@{
+    ViewData["Title"] = "Создать заказ";
+}
+
+<h1><i class="bi bi-plus-circle"></i> Создать производственный заказ</h1>
+
+<hr />
+<div class="row">
+    <div class="col-md-8">
+        <form asp-action="Create" id="orderForm">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="mb-0">Параметры заказа</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label asp-for="ProductId" class="form-label"></label>
+                        <select asp-for="ProductId" class="form-select" asp-items="ViewBag.ProductId" id="productSelect" required>
+                            <option value="">-- Выберите продукт --</option>
+                        </select>
+                        <span asp-validation-for="ProductId" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label asp-for="Quantity" class="form-label"></label>
+                        <input asp-for="Quantity" class="form-control" type="number" min="1" id="quantityInput" required />
+                        <span asp-validation-for="Quantity" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label asp-for="ProductionLineId" class="form-label"></label>
+                        <select asp-for="ProductionLineId" class="form-select" asp-items="ViewBag.ProductionLineId" id="lineSelect">
+                            <option value="">-- Выберите линию (или оставьте пустым) --</option>
+                        </select>
+                        <span asp-validation-for="ProductionLineId" class="text-danger"></span>
+                        <small class="form-text text-muted">Доступны только активные линии</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label asp-for="StartDate" class="form-label"></label>
+                        <input asp-for="StartDate" class="form-control" type="datetime-local" required />
+                        <span asp-validation-for="StartDate" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="calculationInfo" class="card mb-3 d-none">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="bi bi-calculator"></i> Расчет производства</h5>
+                </div>
+                <div class="card-body" id="calculationContent">
+                    <!-- Здесь будет информация о расчете -->
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <button type="button" class="btn btn-info me-2" id="calculateBtn">
+                    <i class="bi bi-calculator"></i> Рассчитать параметры
+                </button>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle"></i> Создать заказ
+                </button>
+                <a asp-action="Index" class="btn btn-secondary">
+                    <i class="bi bi-x-circle"></i> Отмена
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        document.getElementById('calculateBtn').addEventListener('click', async function() {
+            const productId = document.getElementById('productSelect').value;
+            const quantity = document.getElementById('quantityInput').value;
+            
+            if (!productId || !quantity || quantity <= 0) {
+                alert('Выберите продукт и укажите количество');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/calculate/production', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ 
+                        productId: parseInt(productId), 
+                        quantity: parseInt(quantity) 
+                    })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    displayCalculation(data);
+                } else {
+                    alert('Ошибка при расчете');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Ошибка при расчете');
+            }
+        });
+
+        function displayCalculation(data) {
+            let html = `
+                <div class="alert ${data.canProduce ? 'alert-success' : 'alert-danger'}">
+                    <strong>${data.canProduce ? '✓ Можно начать производство' : '✗ Недостаточно материалов'}</strong>
+                </div>
+                
+                <h6>Время производства:</h6>
+                <p>Базовое время: <strong>${data.baseProductionTimeHours} часов</strong> (${data.baseProductionTimeMinutes} минут)</p>
+                
+                <h6>На разных линиях:</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Линия</th>
+                                <th>Эффективность</th>
+                                <th>Время</th>
+                                <th>Статус</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            data.productionLineOptions.forEach(line => {
+                html += `
+                    <tr class="${line.available ? '' : 'table-secondary'}">
+                        <td>${line.lineName}</td>
+                        <td>${line.efficiencyFactor}x</td>
+                        <td>${line.productionTimeHours} ч</td>
+                        <td>
+                            ${line.available ? 
+                                '<span class="badge bg-success">Доступна</span>' : 
+                                '<span class="badge bg-secondary">Занята</span>'}
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                        </tbody>
+                    </table>
+                </div>
+                
+                <h6>Необходимые материалы:</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Материал</th>
+                                <th>Требуется</th>
+                                <th>Доступно</th>
+                                <th>Статус</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            data.materialRequirements.forEach(mat => {
+                html += `
+                    <tr class="${mat.sufficient ? '' : 'table-warning'}">
+                        <td>${mat.materialName}</td>
+                        <td>${mat.requiredQuantity} ${mat.unit}</td>
+                        <td>${mat.availableQuantity} ${mat.unit}</td>
+                        <td>
+                            ${mat.sufficient ? 
+                                '<span class="badge bg-success">✓</span>' : 
+                                `<span class="badge bg-warning">⚠ Нехватка: ${mat.shortage} ${mat.unit}</span>`}
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            document.getElementById('calculationContent').innerHTML = html;
+            document.getElementById('calculationInfo').classList.remove('d-none');
+        }
+    </script>
+}

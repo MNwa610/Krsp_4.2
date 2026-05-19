@@ -1,0 +1,116 @@
+@model ProductionManagementSystem.ViewModels.ProductEditViewModel
+
+@{
+    ViewData["Title"] = "Редактировать продукт";
+}
+
+<h1><i class="bi bi-pencil"></i> Редактировать продукт</h1>
+
+<hr />
+<div class="row">
+    <div class="col-md-8">
+        <form asp-action="Edit">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="Id" />
+            
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="mb-0">Основная информация</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" required />
+                        <span asp-validation-for="Name" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="Category" class="form-label"></label>
+                                <input asp-for="Category" class="form-control" list="categoryList" />
+                                <datalist id="categoryList">
+                                    <input asp-for="Category" class="form-control" list="categoryList" />
+                                    <datalist id="categoryList">
+                                        <option value="Металлоконструкции"></option>
+                                        <option value="Пластиковые изделия"></option>
+                                        <option value="Сборка"></option>
+                                        <option value="Деревообработка"></option>
+                                        <option value="Электроника"></option>
+                                    </datalist>
+                                </datalist>
+                                <span asp-validation-for="Category" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label asp-for="ProductionTimePerUnit" class="form-label"></label>
+                                <input asp-for="ProductionTimePerUnit" class="form-control" type="number" min="1" required />
+                                <span asp-validation-for="ProductionTimePerUnit" class="text-danger"></span>
+                                <small class="form-text text-muted">минут</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label asp-for="MinimalStock" class="form-label"></label>
+                                <input asp-for="MinimalStock" class="form-control" type="number" min="0" />
+                                <span asp-validation-for="MinimalStock" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="mb-0">Текущие материалы</h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.ProductMaterials.Any())
+                    {
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Материал</th>
+                                    <th>Количество</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var pm in Model.ProductMaterials)
+                                {
+                                    <tr>
+                                        <td>@pm.Material.Name</td>
+                                        <td>@pm.QuantityNeeded @pm.Material.UnitOfMeasure</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                    else
+                    {
+                        <p class="text-muted">Нет привязанных материалов</p>
+                    }
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle"></i> Сохранить
+                </button>
+                <a asp-action="Index" class="btn btn-secondary">
+                    <i class="bi bi-x-circle"></i> Отмена
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
